@@ -1,6 +1,29 @@
-# Masaüstü Düzenleyici
+<p align="center"><img src="build/icon.png" alt="Masaüstü Düzenleyici" width="120"></p>
 
-Masaüstündeki dağınıklığı toplamak için Windows uygulaması. Dosyaları **benzer isme**, **dosya türüne** ve **var olan klasörlerine** göre gruplar. Hangi grupların klasöre konacağını sen tikleyerek seçersin, her işlem tek tek geri alınabilir.
+<h1 align="center">Masaüstü Düzenleyici</h1>
+
+<p align="center">
+  Masaüstündeki dağınıklığı toplamak için Windows uygulaması. Dosyaları <b>benzer isme</b>, <b>dosya türüne</b> ve <b>var olan klasörlerine</b> göre gruplar. Hangi grupların klasöre konacağını sen tikleyerek seçersin, her işlem tek tek geri alınabilir.
+</p>
+
+<p align="center">
+  <a href="https://github.com/metehandghn/masaustu-duzenleyici/releases/latest"><img src="https://img.shields.io/github/v/release/metehandghn/masaustu-duzenleyici?label=s%C3%BCr%C3%BCm&style=flat-square" alt="Sürüm"></a>
+  <a href="https://github.com/metehandghn/masaustu-duzenleyici/releases"><img src="https://img.shields.io/github/downloads/metehandghn/masaustu-duzenleyici/total?label=indirme&style=flat-square&color=2ea44f" alt="İndirme"></a>
+  <img src="https://img.shields.io/badge/platform-Windows-0078D6?style=flat-square&logo=windows&logoColor=white" alt="Windows">
+  <img src="https://img.shields.io/badge/Electron-33-47848F?style=flat-square&logo=electron&logoColor=white" alt="Electron">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/metehandghn/masaustu-duzenleyici?label=lisans&style=flat-square" alt="Lisans"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/metehandghn/masaustu-duzenleyici/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ND%C4%B0R-Windows%20x64-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows için indir"></a>
+</p>
+
+<p align="center">
+  <a href="README.en.md"><img src="https://img.shields.io/badge/LANGUAGE-ENGLISH-0078D7?style=flat-square" alt="English"></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/D%C4%B0L-T%C3%9CRK%C3%87E-E30A17?style=flat-square" alt="Türkçe"></a>
+</p>
+
+---
 
 ![Masaüstü Düzenleyici ekran görüntüsü](docs/ekran-goruntusu.png)
 
