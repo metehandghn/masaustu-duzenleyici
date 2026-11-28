@@ -1,5 +1,6 @@
 // Dosya işlemleri: tarama, taşıma, geri alma. Electron'dan bağımsız (Node ile test edilebilir).
 const path = require('path');
+const { t } = require('./i18n');
 const fs = require('fs/promises');
 
 const IGNORE = new Set(['desktop.ini', 'thumbs.db', '.ds_store']);
@@ -191,13 +192,13 @@ async function apply(dir, groups, historyPath) {
         createdDirs.push(target);
       }
     } catch (e) {
-      errors.push({ file: g.folderName, message: 'Klasör oluşturulamadı: ' + e.message });
+      errors.push({ file: g.folderName, message: t('errMkdir', { m: e.message }) });
       continue;
     }
 
     for (const name of g.files) {
       if (path.basename(name) !== name) { // "../" gibi yollara izin verme
-        errors.push({ file: name, message: 'Geçersiz dosya adı' });
+        errors.push({ file: name, message: t('errName') });
         continue;
       }
       const from = path.join(dir, name);
@@ -206,7 +207,7 @@ async function apply(dir, groups, historyPath) {
         await moveFile(from, to);
         ops.push({ from, to });
       } catch (e) {
-        errors.push({ file: name, message: e.code === 'EBUSY' || e.code === 'EPERM' ? 'Dosya kullanımda veya erişim yok' : e.message });
+        errors.push({ file: name, message: e.code === 'EBUSY' || e.code === 'EPERM' ? t('errBusy') : e.message });
       }
     }
   }
@@ -261,7 +262,7 @@ async function undoSelected(historyPath, picks) {
     for (const op of [...h.ops].reverse()) {
       if (!chosen.has(path.dirname(op.to))) { keep.unshift(op); continue; }
       try {
-        if (!(await exists(op.to))) throw new Error('Dosya artık bu klasörde değil (taşınmış veya silinmiş)');
+        if (!(await exists(op.to))) throw new Error(t('errGone'));
         const back = (await exists(op.from))
           ? await uniquePath(path.dirname(op.from), path.basename(op.from))
           : op.from;

@@ -3,6 +3,7 @@
 // sağ tık → Sıralama ölçütü → Ad/Öğe türü… seçmekle aynı şeydir. Dosyalara dokunmaz,
 // sadece simgelerin yerini değiştirir.
 const { spawn } = require('child_process');
+const { t } = require('./i18n');
 
 const CSHARP = String.raw`
 using System;
@@ -174,7 +175,7 @@ function getAutoArrange() {
 
 function arrangeDesktop(mode = 'type', auto = -1) {
   return new Promise((resolve) => {
-    if (process.platform !== 'win32') return resolve({ ok: false, error: 'Bu özellik sadece Windows\'ta çalışır.' });
+    if (process.platform !== 'win32') return resolve({ ok: false, error: t('errWinOnly') });
     if (!MODES.has(mode)) mode = 'type';
     auto = auto === 1 ? 1 : auto === 0 ? 0 : -1;
 
@@ -197,7 +198,7 @@ function arrangeDesktop(mode = 'type', auto = -1) {
     let out = '', err = '';
     child.stdout.on('data', d => { out += d; });
     child.stderr.on('data', d => { err += d; });
-    const timer = setTimeout(() => { child.kill(); resolve({ ok: false, error: 'Zaman aşımı' }); }, 30000);
+    const timer = setTimeout(() => { child.kill(); resolve({ ok: false, error: t('errTimeout') }); }, 30000);
     child.on('error', e => { clearTimeout(timer); resolve({ ok: false, error: e.message }); });
     child.on('close', code => {
       clearTimeout(timer);

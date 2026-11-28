@@ -11,34 +11,34 @@
     <div class="brand">
       <img class="logo" src="logo.svg" alt="" aria-hidden="true">
       <div>
-        <h1>Masaüstü Düzenleyici</h1>
-        <p id="dirLabel" class="dir">Klasör yükleniyor…</p>
+        <h1 data-i18n="appName">Masaüstü Düzenleyici</h1>
+        <p id="dirLabel" class="dir" data-i18n="loadingFolder">Klasör yükleniyor…</p>
       </div>
     </div>
     <div class="actions">
-      <button id="btnArrange" class="ghost hidden" title="Masaüstü simgelerini düzenli şekilde sırala">▦ Masaüstünü sırala</button>
-      <button id="btnRules" class="ghost" title="Kalıcı kurallar">⚙ Kurallar</button>
-      <button id="btnFolder" class="ghost">Klasör seç</button>
-      <button id="btnScan" class="ghost">Yeniden tara</button>
-      <button id="btnUndo" class="ghost" disabled>↶ Geçmiş / Geri al</button>
-      <button id="btnHelp" class="ghost icon" title="Ayarlar ve yardım">⋯</button>
+      <button id="btnArrange" class="ghost hidden" data-i18n="arrangeBtn" data-i18n-title="arrangeBtnTitle">▦ Masaüstünü sırala</button>
+      <button id="btnRules" class="ghost" data-i18n="rulesBtn" data-i18n-title="rulesBtnTitle">⚙ Kurallar</button>
+      <button id="btnFolder" class="ghost" data-i18n="chooseFolder">Klasör seç</button>
+      <button id="btnScan" class="ghost" data-i18n="rescan">Yeniden tara</button>
+      <button id="btnUndo" class="ghost" disabled data-i18n="historyBtn">↶ Geçmiş / Geri al</button>
+      <button id="btnHelp" class="ghost icon" data-i18n-title="helpTitle">⋯</button>
     </div>
   </header>
 
   <section class="toolbar">
     <div class="tabs" role="tablist">
-      <button class="tab active" data-filter="all">Hepsi <b id="cAll">0</b></button>
-      <button class="tab hidden" id="tabRule" data-filter="rule">Kurallar <b id="cRule">0</b></button>
-      <button class="tab hidden" id="tabDup" data-filter="dup">Kopyalar <b id="cDup">0</b></button>
-      <button class="tab hidden" id="tabOld" data-filter="old">Eski dosyalar <b id="cOld">0</b></button>
-      <button class="tab" data-filter="existing">Var olan klasörler <b id="cExisting">0</b></button>
-      <button class="tab" data-filter="name">İsim benzerliği <b id="cName">0</b></button>
-      <button class="tab" data-filter="nametype">Tür + İsim <b id="cNameType">0</b></button>
-      <button class="tab" data-filter="type">Dosya türü <b id="cType">0</b></button>
+      <button class="tab active" data-filter="all"><span data-i18n="tabAll">Hepsi</span> <b id="cAll">0</b></button>
+      <button class="tab hidden" id="tabRule" data-filter="rule"><span data-i18n="tabRule">Kurallar</span> <b id="cRule">0</b></button>
+      <button class="tab hidden" id="tabDup" data-filter="dup"><span data-i18n="tabDup">Kopyalar</span> <b id="cDup">0</b></button>
+      <button class="tab hidden" id="tabOld" data-filter="old"><span data-i18n="tabOld">Eski dosyalar</span> <b id="cOld">0</b></button>
+      <button class="tab" data-filter="existing"><span data-i18n="tabExisting">Var olan klasörler</span> <b id="cExisting">0</b></button>
+      <button class="tab" data-filter="name"><span data-i18n="tabName">İsim benzerliği</span> <b id="cName">0</b></button>
+      <button class="tab" data-filter="nametype"><span data-i18n="tabNameType">Tür + İsim</span> <b id="cNameType">0</b></button>
+      <button class="tab" data-filter="type"><span data-i18n="tabType">Dosya türü</span> <b id="cType">0</b></button>
     </div>
     <div class="bulk">
-      <button id="selAll" class="link">Görünenlerin hepsini seç</button>
-      <button id="selNone" class="link">Seçimi temizle</button>
+      <button id="selAll" class="link" data-i18n="selAll">Görünenlerin hepsini seç</button>
+      <button id="selNone" class="link" data-i18n="selNone">Seçimi temizle</button>
     </div>
   </section>
 
@@ -46,8 +46,8 @@
   <main id="groups" class="groups"></main>
 
   <footer class="footer">
-    <span id="summary">Düzenlemek istediğin grupları tikle.</span>
-    <button id="btnApply" class="primary" disabled>Seçilenleri klasörle</button>
+    <span id="summary" data-i18n="summaryEmpty">Düzenlemek istediğin grupları tikle.</span>
+    <button id="btnApply" class="primary" disabled data-i18n="applyBtn">Seçilenleri klasörle</button>
   </footer>
 
   <div id="modal" class="modal hidden">
@@ -55,13 +55,14 @@
       <h2 id="modalTitle"></h2>
       <div id="modalBody" class="modal-body"></div>
       <div class="modal-actions">
-        <button id="modalCancel" class="ghost">Vazgeç</button>
+        <button id="modalCancel" class="ghost" data-i18n="cancel">Vazgeç</button>
         <button id="modalOk" class="primary">Onayla</button>
       </div>
     </div>
   </div>
   <div id="toast" class="toast hidden"></div>
 
+  <script src="i18n.js"></script>
   <script src="grouping.js"></script>
   <script src="renderer.js"></script>
 </body>

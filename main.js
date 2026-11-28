@@ -4,6 +4,8 @@ const fs = require('fs');
 const fsp = require('fs/promises');
 const ops = require('./fileops');
 const Grouping = require('./grouping');
+const I18N = require('./i18n');
+const { t } = I18N;
 const { arrangeDesktop, getAutoArrange, refreshShell, notifyShell } = require('./desktop-arrange');
 
 const APP_ID = 'com.metehan.masaustuduzenleyici';
@@ -21,12 +23,19 @@ const settingsPath = () => userFile('settings.json');
 // ---------- Ayarlar ----------
 // notifyNew: kurala uymayan her yeni dosya için bildirim (varsayılan kapalı).
 // Otomatik taşıma bildirimi her zaman gelir.
-const DEFAULT_SETTINGS = { background: true, startWithWindows: false, notifyNew: false, theme: 'system', hideNoticeDone: false, keepSorted: false, sortMode: null, askedAutostart: false };
+const DEFAULT_SETTINGS = { background: true, startWithWindows: false, notifyNew: false, theme: 'system', lang: 'system', hideNoticeDone: false, keepSorted: false, sortMode: null, askedAutostart: false };
 const THEMES = new Set(['system', 'light', 'dark']);
 const bgColor = () => (nativeTheme.shouldUseDarkColors ? '#16181d' : '#f4f5f8');
 
 // Tema: 'system' Windows'u takip eder; 'light' / 'dark' sabitler. Arayüzdeki
 // prefers-color-scheme buna göre değişir, CSS ayrıca bir şey yapmaz.
+// Dil: 'system' Windows dilini takip eder (Türkçe ise Türkçe, değilse İngilizce)
+function systemLocale() {
+  try { const l = app.getPreferredSystemLanguages && app.getPreferredSystemLanguages()[0]; if (l) return l; } catch { /* eski Electron */ }
+  return app.getLocale();
+}
+function applyLang() { I18N.setLang(I18N.resolve(settings.lang, systemLocale())); }
+
 function applyTheme() {
   nativeTheme.themeSource = THEMES.has(settings.theme) ? settings.theme : 'system';
   if (win) win.setBackgroundColor(bgColor());
@@ -37,6 +46,7 @@ function loadSettings() {
   try { settings = { ...DEFAULT_SETTINGS, ...JSON.parse(fs.readFileSync(settingsPath(), 'utf8')) }; }
   catch { settings = { ...DEFAULT_SETTINGS }; }
   applyTheme();
+  applyLang();
 }
 
 function saveSettings() {
@@ -66,7 +76,7 @@ function createWindow(show = true) {
     minWidth: 820,
     minHeight: 560,
     show: false,
-    title: 'Masaüstü Düzenleyici',
+    title: t('appName'),
     icon: path.join(__dirname, 'icon.ico'),
     backgroundColor: bgColor(),
     webPreferences: {
@@ -87,8 +97,7 @@ function createWindow(show = true) {
     if (!settings.hideNoticeDone) { // sadece ilk seferde
       settings.hideNoticeDone = true;
       saveSettings();
-      notify('Arka planda çalışmaya devam ediyor',
-        'Masaüstüne yeni dosya gelince haber vereceğim. Tamamen kapatmak için saatin yanındaki simgeye sağ tıkla → Çıkış.');
+      notify(t('bgNoticeT'), t('bgNoticeB'));
     }
   });
   win.on('closed', () => { win = null; });
@@ -117,10 +126,10 @@ async function askAutostartOnce() {
   if (!app.isPackaged || settings.startWithWindows || settings.askedAutostart) return;
   settings.askedAutostart = true; saveSettings();
   const r = await dialog.showMessageBox({
-    type: 'question', buttons: ['Evet, başlasın', 'Hayır'], defaultId: 0, cancelId: 1, noLink: true,
-    title: 'Masaüstü Düzenleyici',
-    message: 'Windows açılınca arka planda başlasın mı?',
-    detail: 'Yeni dosyaların masaüstünde görünmesi, sıralanması ve kurallara göre taşınması için uygulamanın çalışıyor olması gerekir. Açık olmadığında bunlar yapılamaz.\n\nBu ayarı tepsi menüsünden istediğin zaman değiştirebilirsin.',
+    type: 'question', buttons: [t('askYes'), t('askNo')], defaultId: 0, cancelId: 1, noLink: true,
+    title: t('appName'),
+    message: t('askMsg'),
+    detail: t('askDetail'),
   });
   if (r.response === 0) { settings.startWithWindows = true; saveSettings(); buildTrayMenu(); }
 }
@@ -142,8 +151,7 @@ function setupUpdates() {
     if (updateReady === info.version) return;
     updateReady = info.version;
     buildTrayMenu();
-    notify(`Masaüstü Düzenleyici ${info.version} hazır`,
-      'Uygulamadan çıkınca kendiliğinden güncellenecek. Hemen güncellemek için tıkla.', installUpdate);
+    notify(t('updReadyT', { v: info.version }), t('updReadyB'), installUpdate);
   });
   const check = () => updater.checkForUpdates().catch(() => {});
   setTimeout(check, 15000);                 // açılıştan biraz sonra
@@ -161,26 +169,26 @@ function installUpdate() {
 function buildTrayMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Masaüstü Düzenleyici\'yi aç', click: showWindow },
-    { label: 'Şimdi tara', click: () => { showWindow(); win && win.webContents.send('rescan'); } },
+    { label: t('trayOpen'), click: showWindow },
+    { label: t('trayScan'), click: () => { showWindow(); win && win.webContents.send('rescan'); } },
     { type: 'separator' },
-    { label: 'Arka planda çalış', type: 'checkbox', checked: settings.background,
+    { label: t('bgRun'), type: 'checkbox', checked: settings.background,
       click: (i) => { settings.background = i.checked; saveSettings(); restartWatcher(); } },
-    { label: 'Her yeni dosya için bildirim', type: 'checkbox', checked: settings.notifyNew, enabled: settings.background,
+    { label: t('notifyNew'), type: 'checkbox', checked: settings.notifyNew, enabled: settings.background,
       click: (i) => { settings.notifyNew = i.checked; saveSettings(); } },
-    { label: 'Windows açılınca başlat', type: 'checkbox', checked: settings.startWithWindows, enabled: app.isPackaged,
+    { label: t('startWin'), type: 'checkbox', checked: settings.startWithWindows, enabled: app.isPackaged,
       click: (i) => { settings.startWithWindows = i.checked; saveSettings(); } },
     { type: 'separator' },
-    ...(updateReady ? [{ label: `Güncellemeyi yükle (${updateReady})`, click: installUpdate }, { type: 'separator' }] : []),
-    { label: `Sürüm ${app.getVersion()}`, enabled: false },
-    { label: 'Çıkış', click: () => { quitting = true; app.quit(); } },
+    ...(updateReady ? [{ label: t('trayInstall', { v: updateReady }), click: installUpdate }, { type: 'separator' }] : []),
+    { label: t('trayVersion', { v: app.getVersion() }), enabled: false },
+    { label: t('trayQuit'), click: () => { quitting = true; app.quit(); } },
   ]));
 }
 
 function createTray() {
   const img = nativeImage.createFromPath(path.join(__dirname, 'icon.ico')).resize({ width: 16, height: 16 });
   tray = new Tray(img);
-  tray.setToolTip('Masaüstü Düzenleyici');
+  tray.setToolTip(t('appName'));
   tray.on('click', showWindow);
   buildTrayMenu();
 }
@@ -329,8 +337,8 @@ async function checkDesktop() {
       refreshShell([desktop]);
       await snapshot();
       if (moved) {
-        notify(`Kurallara göre ${moved} dosya taşındı`,
-          groups.map(g => `${g.folderName}: ${g.files.length}`).join(' · ') + '\nGeçmiş\'ten geri alabilirsin.',
+        notify(t('ruleMovedT', { n: moved }),
+          groups.map(g => `${g.folderName}: ${g.files.length}`).join(' · ') + t('ruleMovedB'),
           () => win && win.webContents.send('rescan'));
         if (win) win.webContents.send('rescan');
       }
@@ -343,7 +351,7 @@ async function checkDesktop() {
   const visible = win && win.isVisible() && win.isFocused();
   if (rest.length && settings.notifyNew && !visible) {
     const names = rest.slice(0, 3).map(f => f.name).join(', ') + (rest.length > 3 ? '…' : '');
-    notify(`Masaüstüne ${rest.length} yeni dosya geldi`, `${names}\nDüzenlemek için tıkla.`,
+    notify(t('newFilesT', { n: rest.length }), t('newFilesB', { names }),
       () => win && win.webContents.send('rescan'));
   }
 }
@@ -397,7 +405,7 @@ const quiet = (fn) => async (...a) => {
 
 ipcMain.handle('get-desktop', () => app.getPath('desktop'));
 ipcMain.handle('choose-folder', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Klasör seç', properties: ['openDirectory'] });
+  const r = await dialog.showOpenDialog(win, { title: t('chooseFolder'), properties: ['openDirectory'] });
   return r.canceled ? null : r.filePaths[0];
 });
 ipcMain.handle('scan', (_e, dir) => ops.scan(dir));
@@ -417,13 +425,17 @@ ipcMain.handle('save-rules', async (_e, rules) => {
 });
 ipcMain.handle('arrange-desktop', (_e, { mode, auto }) => arrangeDesktop(mode, auto));
 ipcMain.handle('get-auto-arrange', () => getAutoArrange());
-ipcMain.handle('get-settings', () => ({ ...settings, canAutostart: app.isPackaged, version: app.getVersion() }));
+ipcMain.handle('get-settings', () => ({ ...settings, uiLang: I18N.lang, canAutostart: app.isPackaged, version: app.getVersion() }));
 ipcMain.handle('set-settings', (_e, patch) => {
   settings = { ...settings, ...patch };
   if ('theme' in patch) applyTheme();
-  saveSettings();
+  if ('lang' in patch) {
+    applyLang();
+    if (win) { win.setTitle(t('appName')); setTimeout(() => win && win.reload(), 50); } // arayüz yeni dille yeniden açılsın
+  }
+  saveSettings(); // tepsi menüsü de yeni dille kurulur
   if ('background' in patch) restartWatcher();
-  return { ...settings, canAutostart: app.isPackaged };
+  return { ...settings, uiLang: I18N.lang, canAutostart: app.isPackaged };
 });
 
 // ---------- Başlangıç ----------

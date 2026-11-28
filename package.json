@@ -1,6 +1,6 @@
 {
   "name": "masaustu-duzenleyici",
-  "version": "1.3.6",
+  "version": "1.4.0",
   "description": "Masaüstündeki dosyaları türe ve benzer isme göre gruplayıp seçtiğin klasörlere yerleştiren uygulama",
   "main": "main.js",
   "author": "Metehan Dağhan",
@@ -23,6 +23,7 @@
     "electronDist": "node_modules/electron/dist",
     "files": [
       "main.js",
+      "i18n.js",
       "preload.js",
       "fileops.js",
       "grouping.js",

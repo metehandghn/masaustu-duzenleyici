@@ -47,6 +47,7 @@
 - **Eski dosyalar:** 1, 3, 6 ya da 12 aydır değiştirilmemiş dosyaları **Arşiv** klasörüne önerir. Kısayollar hariç tutulur.
 - **Arka planda çalışma:** Pencere kapatılınca uygulama sistem tepsisinde çalışmaya devam eder ve masaüstünü izler. Kurallar otomatikse yeni gelen dosyalara da uygular ve taşıdığında bildirim gösterir. İstenirse her yeni dosya için de bildirim açılabilir. İstenirse Windows açılınca arka planda başlar.
 - **Tema:** ⋯ → Ayarlar'dan **Sistem** (Windows'u takip eder), **Açık** ya da **Koyu** seçilebilir.
+- **Dil:** Türkçe ve İngilizce. Varsayılan olarak Windows dilini takip eder, ⋯ → Ayarlar → Dil'den değiştirilebilir. Önerilen klasör adları (Resimler / Images…) da dile göre gelir; dil değişince mevcut kurallar çalışmaya devam eder.
 - **İlk açılış rehberi:** İlk açılışta 5 adımlık kısa bir tanıtım gösterir; ⋯ menüsünden tekrar açılabilir.
 - **Güvenli taşıma:** Hiçbir dosyanın üzerine yazılmaz. Aynı isimde dosya varsa `dosya (2).pdf` olarak kaydedilir. Taşımadan önce özet gösterilir.
 - **Seçmeli geri alma:** Son 50 işlem saklanır. İstediğin işlemi ya da bir işlemin içindeki tek bir klasörü geri alabilirsin. Var olan klasörlere eklenen dosyalar geri alınınca klasör ve içindeki eski dosyalar yerinde kalır.

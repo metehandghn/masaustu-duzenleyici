@@ -33,7 +33,7 @@
 
 </details>
 
-> The interface is currently in Turkish. English UI is planned.
+> The app is available in **English and Turkish**. It follows your Windows language by default; change it in ⋯ → Settings → Language.
 
 ## Features
 
@@ -51,6 +51,7 @@
 - **Safe moves:** never overwrites — a name clash becomes `file (2).pdf`. A summary is shown before moving.
 - **Selective undo:** the last 50 operations are kept; undo a whole operation or a single folder inside it.
 - **Auto-update:** checks GitHub Releases on start and every 6 hours, downloads updates in the background.
+- **English and Turkish:** follows the Windows language, or pick one in Settings. Suggested folder names (Images, Videos, …) follow the language too, and existing rules keep working after switching.
 - **Light / dark / system theme**, a 5-step first-run tour, and OneDrive-friendly retries.
 
 ## Installation

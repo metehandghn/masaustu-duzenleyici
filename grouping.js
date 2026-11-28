@@ -1,25 +1,29 @@
 // Gruplama mantığı — hem arayüzde (tarayıcı) hem Node'da (test) çalışır.
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.Grouping = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./i18n'));
+  else root.Grouping = factory(root.I18N);
+})(typeof self !== 'undefined' ? self : this, function (I18N) {
+  const t = (k) => I18N.t(k);
+  // Tür adları hem klasör adı olarak kullanılır hem kurallarda saklanır.
+  // name o anki dile göre gelir; eşleştirmede iki dildeki ad da kabul edilir (dil değişince kurallar bozulmasın).
+  const cat = (tr, en, color, exts) => ({ names: { tr, en }, color, exts, get name() { return this.names[I18N.lang] || this.names.tr; } });
   const CATEGORIES = [
-    { name: 'Resimler', color: '#e8590c', exts: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'heic', 'heif', 'avif', 'svg', 'tif', 'tiff', 'ico', 'raw', 'psd', 'jfif'] },
-    { name: 'Videolar', color: '#c2255c', exts: ['mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v', '3gp', 'mpg', 'mpeg'] },
-    { name: 'Müzikler', color: '#9c36b5', exts: ['mp3', 'wav', 'flac', 'aac', 'ogg', 'm4a', 'wma', 'opus'] },
-    { name: 'PDF Dosyaları', color: '#e03131', exts: ['pdf'] },
-    { name: 'Word Belgeleri', color: '#1971c2', exts: ['doc', 'docx', 'odt', 'rtf', 'docm'] },
-    { name: 'Excel Tabloları', color: '#2f9e44', exts: ['xls', 'xlsx', 'xlsm', 'csv', 'ods'] },
-    { name: 'Sunumlar', color: '#f08c00', exts: ['ppt', 'pptx', 'odp', 'key', 'pps', 'ppsx'] },
-    { name: 'Metin Dosyaları', color: '#495057', exts: ['txt', 'md', 'log'] },
-    { name: 'Web Sayfaları', color: '#7048e8', exts: ['html', 'htm', 'mhtml'] },
-    { name: 'Arşivler', color: '#795548', exts: ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz'] },
-    { name: 'Kurulum Dosyaları', color: '#364fc7', exts: ['exe', 'msi', 'apk', 'dmg', 'iso'] },
-    { name: 'Kısayollar', color: '#0c8599', exts: ['lnk', 'url', 'website'] },
-    { name: 'Kod Dosyaları', color: '#5f3dc4', exts: ['js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'cs', 'css', 'json', 'php', 'sql', 'xml', 'sh', 'bat', 'ps1'] },
-    { name: 'Torrentler', color: '#5c940d', exts: ['torrent'] },
+    cat('Resimler', 'Images', '#e8590c', ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'heic', 'heif', 'avif', 'svg', 'tif', 'tiff', 'ico', 'raw', 'psd', 'jfif']),
+    cat('Videolar', 'Videos', '#c2255c', ['mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v', '3gp', 'mpg', 'mpeg']),
+    cat('Müzikler', 'Music', '#9c36b5', ['mp3', 'wav', 'flac', 'aac', 'ogg', 'm4a', 'wma', 'opus']),
+    cat('PDF Dosyaları', 'PDF Files', '#e03131', ['pdf']),
+    cat('Word Belgeleri', 'Word Documents', '#1971c2', ['doc', 'docx', 'odt', 'rtf', 'docm']),
+    cat('Excel Tabloları', 'Excel Spreadsheets', '#2f9e44', ['xls', 'xlsx', 'xlsm', 'csv', 'ods']),
+    cat('Sunumlar', 'Presentations', '#f08c00', ['ppt', 'pptx', 'odp', 'key', 'pps', 'ppsx']),
+    cat('Metin Dosyaları', 'Text Files', '#495057', ['txt', 'md', 'log']),
+    cat('Web Sayfaları', 'Web Pages', '#7048e8', ['html', 'htm', 'mhtml']),
+    cat('Arşivler', 'Archives', '#795548', ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz']),
+    cat('Kurulum Dosyaları', 'Installers', '#364fc7', ['exe', 'msi', 'apk', 'dmg', 'iso']),
+    cat('Kısayollar', 'Shortcuts', '#0c8599', ['lnk', 'url', 'website']),
+    cat('Kod Dosyaları', 'Code Files', '#5f3dc4', ['js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'cs', 'css', 'json', 'php', 'sql', 'xml', 'sh', 'bat', 'ps1']),
+    cat('Torrentler', 'Torrents', '#5c940d', ['torrent']),
   ];
-  const OTHER = { name: 'Diğer Dosyalar', color: '#868e96', exts: [] };
+  const OTHER = cat('Diğer Dosyalar', 'Other Files', '#868e96', []);
   const KNOWN_EXTS = new Set(CATEGORIES.flatMap(c => c.exts));
 
   // İsimden atılacak "gürültü" kelimeler: rapor_son_v2 (1).docx -> "rapor"
@@ -89,7 +93,7 @@
       if (n) count.set(n, (count.get(n) || 0) + 1);
     }
     const best = [...count.entries()].sort((a, b) => b[1] - a[1])[0];
-    return best ? best[0] : 'Grup';
+    return best ? best[0] : t('group');
   }
 
   function colorFor(files) {
@@ -197,7 +201,7 @@
 
   function categoryByName(text) {
     const f = fold(text.trim());
-    return CATEGORIES.find(c => fold(c.name) === f || fold(c.name).split(' ')[0] === f) || null;
+    return CATEGORIES.find(c => Object.values(c.names).some(n => fold(n) === f || fold(n).split(' ')[0] === f)) || null;
   }
 
   function folderProfile(folder) {
@@ -270,11 +274,11 @@
   // Bir klasörün kurallarından HERHANGİ BİRİNE uyan dosya o klasöre gider (veya);
   // bir kuralın içindeki koşulların HEPSİ sağlanmalıdır (ve). Listede üstteki klasör önceliklidir.
   const FIELDS = {
-    start: 'Adı şununla başlıyor',
-    contains: 'Adı şunu içeriyor',
-    end: 'Adı şununla bitiyor',
-    type: 'Türü',
-    ext: 'Uzantısı',
+    get start() { return t('fieldStart'); },
+    get contains() { return t('fieldContains'); },
+    get end() { return t('fieldEnd'); },
+    get type() { return t('fieldType'); },
+    get ext() { return t('fieldExt'); },
   };
 
   function condMatches(file, c) {
@@ -286,7 +290,7 @@
       case 'start': return b.startsWith(v);
       case 'contains': return fold(base).includes(v);
       case 'end': return b.endsWith(v);
-      case 'type': return fold(categoryOf(ext).name) === v;
+      case 'type': return Object.values(categoryOf(ext).names).some(n => fold(n) === v);
       case 'ext': return fold(ext) === v.replace(/^\./, '');
       default: return false;
     }
@@ -299,7 +303,7 @@
 
   function targetLabel(target) {
     const parts = String(target || '').split(/[\\/]+/).filter(Boolean);
-    return parts.length ? parts[parts.length - 1] : 'Klasör';
+    return parts.length ? parts[parts.length - 1] : t('folder');
   }
 
   function matchRules(files, config) {
@@ -344,5 +348,5 @@
     return { target: group.target || group.folderName, rules: [{ conds }] };
   }
 
-  return { buildGroups, matchExisting, matchRules, suggestRule, condMatches, FIELDS, categoryOf, splitName, tokens, CATEGORIES };
+  return { buildGroups, matchExisting, matchRules, suggestRule, condMatches, FIELDS, categoryOf, splitName, tokens, CATEGORIES, OTHER };
 });

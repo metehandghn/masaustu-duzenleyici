@@ -1,7 +1,8 @@
 // Arayüz mantığı
 const $ = (s) => document.querySelector(s);
 const PREVIEW = 6; // kartta ilk kaç dosya görünsün
-const KIND_LABEL = { name: 'Benzer isim', type: 'Dosya türü', nametype: 'Tür + isim', custom: 'Senin grubun', existing: 'Var olan klasör', rule: 'Kural', dup: 'Kopya', old: 'Eski dosya', rest: 'Gruplanmamış' };
+const t = (k, v) => I18N.t(k, v);
+const kindLabel = (k) => t('kind_' + k);
 let customCounter = 0;
 
 const state = {
@@ -26,13 +27,7 @@ const prefs = {
   get(k, d) { try { const v = localStorage.getItem('pref:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('pref:' + k, JSON.stringify(v)); } catch { /* yoksay */ } },
 };
-const SORT_MODES = [
-  ['type', 'Türe göre', 'Klasörler önce, sonra aynı türdeki dosyalar yan yana'],
-  ['name', 'Ada göre', 'Alfabetik sıra'],
-  ['added', 'Eklenme tarihine göre', 'Masaüstüne en son gelenler önce (indirilen/kopyalanan dosyalarda tam doğru)'],
-  ['date', 'Değiştirme tarihine göre', 'En son düzenlenenler önce'],
-  ['size', 'Boyuta göre', 'En büyükler önce'],
-];
+const sortModes = () => ['type', 'name', 'added', 'date', 'size'].map(id => [id, t('sort_' + id), t('sort_' + id + '_d')]);
 const isDesktop = () => state.desktop && state.dir && state.dir.toLowerCase() === state.desktop.toLowerCase();
 
 function el(tag, props = {}, children = []) {
@@ -85,14 +80,14 @@ function toast(msg) {
   toast.timer = setTimeout(() => t.classList.add('hidden'), 3500);
 }
 
-function confirmBox(title, body, okText = 'Onayla') {
+function confirmBox(title, body, okText = t('confirm')) {
   return new Promise(resolve => {
     $('#modalTitle').textContent = title;
     const b = $('#modalBody');
     b.innerHTML = '';
     b.append(body);
     $('#modalOk').textContent = okText;
-    $('#modalCancel').classList.toggle('hidden', okText === 'Tamam');
+    $('#modalCancel').classList.toggle('hidden', okText === t('ok'));
     $('#modal').classList.remove('hidden');
     const done = (v) => {
       $('#modal').classList.add('hidden');
@@ -136,7 +131,7 @@ function moveFile(srcId, dstId, name) {
     const f = takeFile(srcId, name);
     if (!f) return;
     dst.files.push(f);
-    dst.files.sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+    dst.files.sort((a, b) => a.name.localeCompare(b.name, I18N.locale()));
     dst.color = groupColor(dst.files);
   }
   toast(`${name} → ${dst.folderName}`);
@@ -146,7 +141,7 @@ function moveFile(srcId, dstId, name) {
 function newGroupFrom(srcId, name) {
   const f = takeFile(srcId, name);
   if (!f) return;
-  const g = { id: 'c' + (customCounter++), kind: 'custom', key: '', folderName: 'Yeni Klasör', files: [f], color: groupColor([f]) };
+  const g = { id: 'c' + (customCounter++), kind: 'custom', key: '', folderName: t('newFolder'), files: [f], color: groupColor([f]) };
   state.groups.unshift(g);
   state.enabled.add(g.id);
   state.focusId = g.id;
@@ -181,7 +176,7 @@ function renderRestCard(g) {
   for (const f of (showAll ? g.files : g.files.slice(0, PREVIEW))) {
     const { ext } = Grouping.splitName(f.name);
     const li = el('li', {
-      draggable: true, title: f.name + '\nBir karta ya da Yeni klasör alanına sürükle',
+      draggable: true, title: f.name + '\n' + t('dragHint'),
       ondragstart: (e) => {
         state.drag = { gid: g.id, name: f.name };
         e.dataTransfer.effectAllowed = 'move';
@@ -207,10 +202,10 @@ function renderRestCard(g) {
     el('div', { class: 'card-head' }, [
       el('div', { class: 'bar', style: `background:${g.color}` }),
       el('div', { class: 'title' }, [
-        el('div', { class: 'rest-title', text: 'Kalan dosyalar' }),
+        el('div', { class: 'rest-title', text: t('restTitle') }),
         el('div', { class: 'meta' }, [
-          el('span', { class: 'badge rest', text: KIND_LABEL.rest }),
-          el('span', { text: `${g.files.length} dosya · bir karta sürükle` }),
+          el('span', { class: 'badge rest', text: kindLabel('rest') }),
+          el('span', { text: t('restMeta', { n: g.files.length }) }),
         ]),
       ]),
     ]),
@@ -218,7 +213,7 @@ function renderRestCard(g) {
   ]);
   if (g.files.length > PREVIEW) {
     card.append(el('button', {
-      class: 'more', text: showAll ? 'Daha az göster' : `+${g.files.length - PREVIEW} dosya daha`,
+      class: 'more', text: showAll ? t('showLess') : t('showMore', { n: g.files.length - PREVIEW }),
       onclick: () => { showAll ? state.expanded.delete(g.id) : state.expanded.add(g.id); render(); },
     }));
   }
@@ -232,7 +227,7 @@ function renderCard(g, owner) {
 
   const head = el('div', { class: 'card-head' }, [
     el('input', {
-      type: 'checkbox', class: 'check', checked: on, title: 'Bu grubu klasörle',
+      type: 'checkbox', class: 'check', checked: on, title: t('groupCheckTitle'),
       onchange: (e) => {
         e.target.checked ? state.enabled.add(g.id) : state.enabled.delete(g.id);
         render();
@@ -243,23 +238,23 @@ function renderCard(g, owner) {
       el('input', {
         class: 'folder-input', value: g.folderName, spellcheck: false,
         readOnly: g.kind === 'existing' || g.kind === 'rule',
-        title: g.kind === 'rule' ? `Kurala göre hedef: ${g.target}`
-          : g.kind === 'existing' ? 'Bu klasör zaten var, dosyalar içine eklenecek' : 'Klasör adını değiştirmek için tıkla',
+        title: g.kind === 'rule' ? t('ruleTarget', { t: g.target })
+          : g.kind === 'existing' ? t('existingTitle') : t('renameTitle'),
         oninput: (e) => { g.folderName = e.target.value; },
         onchange: () => render(), // diğer kartlardaki "→ klasör" yazıları güncellensin
       }),
       el('div', { class: 'meta' }, [
-        el('span', { class: 'badge ' + g.kind, text: KIND_LABEL[g.kind] }),
-        el('span', { text: g.kind === 'existing' ? `+${going} yeni` : `${going}/${g.files.length} dosya` }),
-        g.kind === 'existing' ? el('span', { class: 'in-folder', title: `Klasörde şu an ${g.existingCount} dosya var`, text: `📁 ${g.existingCount} dosya` }) : null,
-        g.kind === 'old' ? el('select', { class: 'age-select', title: 'Bu süredir değişmemiş dosyalar',
+        el('span', { class: 'badge ' + g.kind, text: kindLabel(g.kind) }),
+        el('span', { text: g.kind === 'existing' ? t('plusNew', { n: going }) : t('filesOf', { a: going, b: g.files.length }) }),
+        g.kind === 'existing' ? el('span', { class: 'in-folder', title: t('inFolderTitle', { n: g.existingCount }), text: t('inFolder', { n: g.existingCount }) }) : null,
+        g.kind === 'old' ? el('select', { class: 'age-select', title: t('ageTitle'),
           onchange: (e) => setArchiveDays(Number(e.target.value)) },
-          AGE_OPTIONS.map(([d, t]) => el('option', { value: d, text: t + ' eski', selected: d === g.days }))) : null,
+          ageOptions().map(([d, lbl]) => el('option', { value: d, text: t('ageOld', { t: lbl }), selected: d === g.days }))) : null,
       ]),
     ]),
     ['custom', 'dup', 'old'].includes(g.kind) ? null : el('button', {
       class: 'rule-btn',
-      title: g.kind === 'rule' ? 'Bu kuralı düzenle' : 'Bu grup için kalıcı kural yap',
+      title: g.kind === 'rule' ? t('editRule') : t('makeRule'),
       text: g.kind === 'rule' ? '✎' : '⭐',
       onclick: (e) => { e.stopPropagation(); g.kind === 'rule' ? openRules(null, g.ruleFolderId) : openRules(Grouping.suggestRule(g)); },
     }),
@@ -287,7 +282,7 @@ function renderCard(g, owner) {
         state.drag = null;
       },
       class: !checked ? 'off' : takenBy ? 'taken' : '',
-      title: takenBy ? `${f.name}\nBu dosya "${takenBy.folderName}" klasörüne gidecek` : f.name,
+      title: takenBy ? t('goesTo', { f: f.name, g: takenBy.folderName }) : f.name,
     });
     li.append(
       el('input', {
@@ -304,9 +299,9 @@ function renderCard(g, owner) {
       takenBy && checked
         ? el('span', { class: 'taken-note', text: '→ ' + takenBy.folderName })
         : g.notes && g.notes[f.name]
-          ? el('span', { class: 'dup-note', title: 'Bununla birebir aynı: ' + g.notes[f.name], text: '= ' + g.notes[f.name] })
+          ? el('span', { class: 'dup-note', title: t('sameAs', { n: g.notes[f.name] }), text: '= ' + g.notes[f.name] })
           : g.kind === 'old'
-            ? el('span', { class: 'fsize', title: 'Son değişiklik', text: formatAge(f.mtime) })
+            ? el('span', { class: 'fsize', title: t('lastChange'), text: formatAge(f.mtime) })
             : el('span', { class: 'fsize', text: formatSize(f.size) }),
     );
     list.append(li);
@@ -317,7 +312,7 @@ function renderCard(g, owner) {
   if (g.files.length > PREVIEW) {
     card.append(el('button', {
       class: 'more',
-      text: showAll ? 'Daha az göster' : `+${g.files.length - PREVIEW} dosya daha`,
+      text: showAll ? t('showLess') : t('showMore', { n: g.files.length - PREVIEW }),
       onclick: () => { showAll ? state.expanded.delete(g.id) : state.expanded.add(g.id); render(); },
     }));
   }
@@ -351,17 +346,17 @@ function render() {
   $('#tabRule').classList.toggle('hidden', !count('rule'));
 
   if (!state.files.length) {
-    box.append(el('div', { class: 'empty' }, [el('h3', { text: 'Burası zaten tertemiz ✨' }), el('p', { text: 'Bu klasörde düzenlenecek dosya bulunamadı.' })]));
+    box.append(el('div', { class: 'empty' }, [el('h3', { text: t('emptyTitle') }), el('p', { text: t('emptyText') })]));
   } else if (!vis.length) {
-    box.append(el('div', { class: 'empty' }, [el('h3', { text: 'Bu sekmede grup yok' }), el('p', { text: 'Gruplanacak en az 2 benzer dosya bulunamadı.' })]));
+    box.append(el('div', { class: 'empty' }, [el('h3', { text: t('noGroupTitle') }), el('p', { text: t('noGroupText') })]));
   } else {
     vis.forEach(g => box.append(renderCard(g, owner)));
   }
   if (state.files.length) {
     const zone = el('div', { class: 'new-drop' }, [
       el('div', { class: 'plus', text: '+' }),
-      el('strong', { text: 'Yeni klasör' }),
-      el('span', { text: 'Bir dosyayı buraya sürükle, kendi grubunu oluştur' }),
+      el('strong', { text: t('newDropTitle') }),
+      el('span', { text: t('newDropText') }),
     ]);
     makeDropTarget(zone, () => true, (d) => newGroupFrom(d.gid, d.name));
     box.append(zone);
@@ -375,7 +370,7 @@ function render() {
   box.scrollTop = scroll;
 
   $('#stats').textContent = state.files.length
-    ? `${state.files.length} dosya bulundu · ${state.groups.length} grup önerildi · ${state.ungrouped.length} dosya hiçbir gruba uymadı`
+    ? t('stats', { f: state.files.length, g: state.groups.length, u: state.ungrouped.length })
     : '';
   updateFooter(owner);
 }
@@ -387,8 +382,8 @@ function chosenGroups(owner) {
 function updateFooter(owner = assignment()) {
   const chosen = chosenGroups(owner);
   $('#summary').innerHTML = chosen.length
-    ? `<b>${chosen.length}</b> klasör, <b>${owner.size}</b> dosya taşınacak`
-    : 'Düzenlemek istediğin grupları tikle.';
+    ? t('summary', { f: chosen.length, n: owner.size })
+    : t('summaryEmpty');
   $('#btnApply').disabled = !chosen.length;
 }
 
@@ -407,7 +402,7 @@ async function load(dir, opts = {}) {
     folders = await window.api.scanFolders(dir);
   } catch (e) {
     state.files = [];
-    toast('Klasör okunamadı: ' + e.message);
+    toast(t('readError', { m: e.message }));
   }
   try { state.rules = await window.api.getRules(); } catch { /* kural yoksa boş */ }
   const { groups } = Grouping.buildGroups(state.files);
@@ -422,8 +417,8 @@ async function load(dir, opts = {}) {
   if (first && state.rules.autoApply && ruleGroups.length) {
     const res = await window.api.apply(dir, ruleGroups.map(g => ({ folderName: g.folderName, target: g.target, files: g.files.map(f => f.name) })));
     await load(dir, { quiet: true });
-    if (res.moved) toast(`⚙ Kurallara göre ${res.moved} dosya taşındı. Geçmiş'ten geri alabilirsin.`);
-    if (res.errors.length) showErrors(`${res.errors.length} dosya taşınamadı`, res.errors);
+    if (res.moved) toast(t('autoMoved', { n: res.moved }));
+    if (res.errors.length) showErrors(t('notMoved', { n: res.errors.length }), res.errors);
     if (res.moved && isDesktop() && prefs.get('arrangeAfter', true)) runArrange(prefs.get('sortMode', 'type'), -1, true);
     return;
   }
@@ -431,12 +426,12 @@ async function load(dir, opts = {}) {
   state.ungrouped = state.files.filter(f => !inAny.has(f.name));
   // Hiçbir gruba girmeyenler tek bir kartta: oradan sürüklenip istenen karta bırakılabilir
   if (state.ungrouped.length) {
-    state.groups.push({ id: 'u0', kind: 'rest', key: 'rest', folderName: 'Kalan dosyalar',
-      files: [...state.ungrouped].sort((a, b) => a.name.localeCompare(b.name, 'tr')), color: '#adb5bd' });
+    state.groups.push({ id: 'u0', kind: 'rest', key: 'rest', folderName: t('restTitle'),
+      files: [...state.ungrouped].sort((a, b) => a.name.localeCompare(b.name, I18N.locale())), color: '#adb5bd' });
   }
   if (existing.length && !opts.quiet) {
     const n = existing.reduce((t, g) => t + g.files.length, 0);
-    setTimeout(() => toast(`${n} dosya, var olan ${existing.length} klasöre eklenebilir`), 300);
+    setTimeout(() => toast(t('existingToast', { n, f: existing.length })), 300);
   }
   state.enabled.clear();
   state.unchecked.clear();
@@ -450,24 +445,24 @@ async function load(dir, opts = {}) {
 async function applySelected() {
   const owner = assignment();
   const chosen = chosenGroups(owner);
-  if (chosen.some(g => !g.folderName.trim())) { toast('Klasör adı boş olamaz.'); return; }
+  if (chosen.some(g => !g.folderName.trim())) { toast(t('emptyName')); return; }
 
   const ul = el('ul');
   chosen.forEach(g => ul.append(el('li', {}, [
     el('strong', { text: '📁 ' + g.folderName.trim() }),
-    el('span', { text: g.kind === 'existing' ? `var olan klasöre +${filesGoingTo(g, owner).length} dosya` : filesGoingTo(g, owner).length + ' dosya' }),
+    el('span', { text: g.kind === 'existing' ? t('toExisting', { n: filesGoingTo(g, owner).length }) : t('nFiles', { n: filesGoingTo(g, owner).length }) }),
   ])));
   const body = el('div', {}, [
-    el('p', { text: `${owner.size} dosya aşağıdaki klasörlere taşınacak. Aynı isimde klasör varsa dosyalar onun içine eklenir.` }),
+    el('p', { text: t('applyIntro', { n: owner.size }) }),
     ul,
-    el('p', { text: 'İstersen sonra “Son işlemi geri al” ile her şeyi eski yerine döndürebilirsin.' }),
+    el('p', { text: t('applyUndo') }),
   ]);
   let arrangeBox = null;
   if (isDesktop()) {
     arrangeBox = el('input', { type: 'checkbox', class: 'check', checked: prefs.get('arrangeAfter', true) });
-    body.append(el('label', { class: 'opt-row' }, [arrangeBox, el('span', { text: 'Ardından masaüstü simgelerini düzenli sırala' })]));
+    body.append(el('label', { class: 'opt-row' }, [arrangeBox, el('span', { text: t('arrangeAfter') })]));
   }
-  if (!(await confirmBox('Klasörleme yapılsın mı?', body, 'Klasörle'))) return;
+  if (!(await confirmBox(t('applyTitle'), body, t('applyOk')))) return;
   const arrangeAfter = arrangeBox ? arrangeBox.checked : false;
   if (arrangeBox) prefs.set('arrangeAfter', arrangeAfter);
 
@@ -478,27 +473,27 @@ async function applySelected() {
     files: filesGoingTo(g, owner).map(f => f.name),
   })));
   await load(state.dir);
-  if (res.errors.length) showErrors(`${res.moved} dosya taşındı, ${res.errors.length} dosyada sorun çıktı`, res.errors);
-  else toast(`✓ ${res.moved} dosya ${chosen.length} klasöre yerleştirildi`);
+  if (res.errors.length) showErrors(t('partial', { m: res.moved, e: res.errors.length }), res.errors);
+  else toast(t('applied', { m: res.moved, f: chosen.length }));
   if (arrangeAfter && res.moved) await runArrange(prefs.get('sortMode', 'type'), -1, true);
 }
 
 function formatDate(ms) {
   const d = new Date(ms);
   const today = new Date();
-  const time = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-  if (d.toDateString() === today.toDateString()) return 'Bugün ' + time;
-  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) + ' ' + time;
+  const time = d.toLocaleTimeString(I18N.locale(), { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === today.toDateString()) return t('today') + ' ' + time;
+  return d.toLocaleDateString(I18N.locale(), { day: 'numeric', month: 'long' }) + ' ' + time;
 }
 
 // Geçmiş penceresi: hangi işlemleri / klasörleri geri alacağını seç
 async function openHistory() {
   const list = await window.api.listHistory();
-  if (!list.length) { toast('Geri alınacak işlem yok.'); refreshUndo(); return; }
+  if (!list.length) { toast(t('noHistory')); refreshUndo(); return; }
 
   const picks = []; // { id, folder, cb } — aynı klasör farklı işlemlerde tekrar edebilir
   const body = el('div', { class: 'history' }, [
-    el('p', { text: 'Geri almak istediğin işlemleri ya da tek tek klasörleri seç. Seçtiğin klasörlerdeki dosyalar eski yerine döner, klasör silinir.' }),
+    el('p', { text: t('historyIntro') }),
   ]);
 
   list.forEach((h, idx) => {
@@ -515,7 +510,7 @@ async function openHistory() {
       return el('label', { class: 'h-folder', title: f.files.join('\n') }, [
         cb,
         el('span', { class: 'h-name', text: '📁 ' + f.name }),
-        el('span', { class: 'h-count', text: f.files.length + ' dosya' }),
+        el('span', { class: 'h-count', text: t('nFiles', { n: f.files.length }) }),
       ]);
     });
     headCheck.addEventListener('change', () => {
@@ -528,9 +523,9 @@ async function openHistory() {
         headCheck,
         el('span', { class: 'h-name' }, [
           el('strong', { text: formatDate(h.date) }),
-          idx === 0 ? el('span', { class: 'badge custom', text: 'En son' }) : null,
+          idx === 0 ? el('span', { class: 'badge custom', text: t('latest') }) : null,
         ]),
-        el('span', { class: 'h-count', text: `${h.folders.length} klasör · ${total} dosya` }),
+        el('span', { class: 'h-count', text: t('foldersFiles', { f: h.folders.length, n: total }) }),
       ]),
       el('div', { class: 'h-dir', text: h.dir }),
       ...folderRows,
@@ -541,9 +536,9 @@ async function openHistory() {
   function updateOk() {
     const n = picks.filter(p => p.cb.checked).length;
     ok.disabled = n === 0;
-    ok.textContent = n ? `${n} klasörü geri al` : 'Geri al';
+    ok.textContent = n ? t('undoN', { n }) : t('undo');
   }
-  const promise = confirmBox('Geçmiş', body, 'Geri al');
+  const promise = confirmBox(t('history'), body, t('undo'));
   $('#modal').classList.add('wide');
   updateOk();
   const confirmed = await promise;
@@ -555,24 +550,24 @@ async function openHistory() {
   for (const p of picks) if (p.cb.checked) (byId[p.id] = byId[p.id] || []).push(p.folder);
   if (!Object.keys(byId).length) return;
 
-  toast('Geri alınıyor…');
+  toast(t('undoing'));
   const res = await window.api.undoSelected(byId);
   await load(state.dir);
-  if (res.errors.length) showErrors(`${res.restored} dosya geri taşındı, ${res.errors.length} dosyada sorun çıktı`, res.errors);
-  else if (res.leftDirs && res.leftDirs.length) toast(`↶ ${res.restored} dosya döndü. İçinde başka dosya olduğu için silinmeyen klasör: ${res.leftDirs.join(', ')}`);
-  else toast(`↶ ${res.restored} dosya eski yerine döndü`);
+  if (res.errors.length) showErrors(t('undoPartial', { r: res.restored, e: res.errors.length }), res.errors);
+  else if (res.leftDirs && res.leftDirs.length) toast(t('undoLeft', { r: res.restored, d: res.leftDirs.join(', ') }));
+  else toast(t('undone', { r: res.restored }));
 }
 
 // ---------- Öneriler: kopyalar ve eski dosyalar ----------
-const AGE_OPTIONS = [[30, '1 aydan'], [90, '3 aydan'], [180, '6 aydan'], [365, '1 yıldan']];
+const ageOptions = () => [30, 90, 180, 365].map(d => [d, t('age' + d)]);
 const NO_ARCHIVE = new Set(['lnk', 'url', 'website']); // kısayollar masaüstünde kalsın
 
 function formatAge(ms) {
   if (!ms) return '';
   const days = Math.floor((Date.now() - ms) / 864e5);
-  if (days < 30) return days + ' gün önce';
-  if (days < 365) return Math.floor(days / 30) + ' ay önce';
-  return Math.floor(days / 365) + ' yıl önce';
+  if (days < 30) return t('daysAgo', { n: days });
+  if (days < 365) return t('monthsAgo', { n: Math.floor(days / 30) });
+  return t('yearsAgo', { n: Math.floor(days / 365) });
 }
 
 function oldGroup() {
@@ -581,7 +576,7 @@ function oldGroup() {
   const files = state.files
     .filter(f => f.mtime && f.mtime < cutoff && !NO_ARCHIVE.has(Grouping.splitName(f.name).ext))
     .sort((a, b) => a.mtime - b.mtime);
-  return files.length ? { id: 'o0', kind: 'old', key: 'old', folderName: 'Arşiv', files, days, color: '#868e96' } : null;
+  return files.length ? { id: 'o0', kind: 'old', key: 'old', folderName: t('archive'), files, days, color: '#868e96' } : null;
 }
 
 function suggestionGroups() {
@@ -596,7 +591,7 @@ function suggestionGroups() {
       copies.push(byName.get(c));
     }
   }
-  if (copies.length) out.push({ id: 'd0', kind: 'dup', key: 'dup', folderName: 'Kopyalar', files: copies, notes, color: '#e03131' });
+  if (copies.length) out.push({ id: 'd0', kind: 'dup', key: 'dup', folderName: t('duplicates'), files: copies, notes, color: '#e03131' });
   const old = oldGroup();
   if (old) out.push(old);
   return out;
@@ -614,7 +609,7 @@ function setArchiveDays(days) {
 }
 
 // ---------- Kurallar ----------
-const TYPE_NAMES = Grouping.CATEGORIES.map(c => c.name).concat('Diğer Dosyalar');
+const typeNames = () => Grouping.CATEGORIES.map(c => c.name).concat(Grouping.OTHER.name);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -632,17 +627,17 @@ async function openRules(prefill, focusId) {
   const box = el('div', { class: 'rules-editor' });
 
   function condRow(rule, c, ri, ci) {
-    const field = el('select', { class: 'r-field', onchange: (e) => { c.field = e.target.value; if (c.field === 'type') c.value = TYPE_NAMES[0]; draw(); } },
+    const field = el('select', { class: 'r-field', onchange: (e) => { c.field = e.target.value; if (c.field === 'type') c.value = typeNames()[0]; draw(); } },
       Object.entries(Grouping.FIELDS).map(([k, label]) => el('option', { value: k, text: label, selected: c.field === k })));
     const value = c.field === 'type'
       ? el('select', { class: 'r-value', onchange: (e) => { c.value = e.target.value; } },
-          TYPE_NAMES.map(n => el('option', { value: n, text: n, selected: c.value === n })))
+          (typeNames().includes(c.value) ? typeNames() : [c.value, ...typeNames()]).map(n => el('option', { value: n, text: n, selected: c.value === n })))
       : el('input', { class: 'r-value', value: c.value || '', spellcheck: false,
-          placeholder: c.field === 'ext' ? 'ör. zip' : 'ör. fatura', oninput: (e) => { c.value = e.target.value; } });
+          placeholder: c.field === 'ext' ? t('phExt') : t('phName'), oninput: (e) => { c.value = e.target.value; } });
     return el('div', { class: 'r-cond' }, [
-      el('span', { class: 'r-join', text: ci === 0 ? (ri === 0 ? 'Eğer' : 'veya') : 've' }),
+      el('span', { class: 'r-join', text: ci === 0 ? (ri === 0 ? t('joinIf') : t('joinOr')) : t('joinAnd') }),
       field, value,
-      el('button', { class: 'r-x', title: 'Koşulu sil', text: '×', onclick: () => {
+      el('button', { class: 'r-x', title: t('delCond'), text: '×', onclick: () => {
         rule.conds.splice(ci, 1);
         if (!rule.conds.length) rule._remove = true;
         draw();
@@ -653,26 +648,26 @@ async function openRules(prefill, focusId) {
   function folderCard(f, i) {
     f.rules = (f.rules || []).filter(r => !r._remove);
     const target = el('input', { class: 'r-target', value: f.target || '', spellcheck: false,
-      placeholder: 'Klasör adı (ör. Faturalar) ya da tam yol', oninput: (e) => { f.target = e.target.value; } });
+      placeholder: t('phTarget'), oninput: (e) => { f.target = e.target.value; } });
     const card = el('div', { class: 'r-folder' + (f.enabled === false ? ' off' : '') + (f.id === focus ? ' focus' : '') }, [
       el('div', { class: 'r-head' }, [
-        el('input', { type: 'checkbox', class: 'check', checked: f.enabled !== false, title: 'Kuralı aç/kapat',
+        el('input', { type: 'checkbox', class: 'check', checked: f.enabled !== false, title: t('ruleToggle'),
           onchange: (e) => { f.enabled = e.target.checked; card.classList.toggle('off', !f.enabled); } }),
         el('span', { class: 'r-icon', text: '📁' }),
         target,
-        el('button', { class: 'ghost sm', text: 'Gözat', onclick: async () => { const d = await window.api.chooseFolder(); if (d) { f.target = d; target.value = d; } } }),
-        el('button', { class: 'r-icon-btn', title: 'Yukarı (öncelik)', text: '↑', disabled: i === 0, onclick: () => { [cfg.folders[i - 1], cfg.folders[i]] = [cfg.folders[i], cfg.folders[i - 1]]; draw(); } }),
-        el('button', { class: 'r-icon-btn', title: 'Aşağı', text: '↓', disabled: i === cfg.folders.length - 1, onclick: () => { [cfg.folders[i + 1], cfg.folders[i]] = [cfg.folders[i], cfg.folders[i + 1]]; draw(); } }),
-        el('button', { class: 'r-icon-btn danger', title: 'Bu klasörün kurallarını sil', text: '🗑', onclick: () => { cfg.folders.splice(i, 1); draw(); } }),
+        el('button', { class: 'ghost sm', text: t('browse'), onclick: async () => { const d = await window.api.chooseFolder(); if (d) { f.target = d; target.value = d; } } }),
+        el('button', { class: 'r-icon-btn', title: t('up'), text: '↑', disabled: i === 0, onclick: () => { [cfg.folders[i - 1], cfg.folders[i]] = [cfg.folders[i], cfg.folders[i - 1]]; draw(); } }),
+        el('button', { class: 'r-icon-btn', title: t('down'), text: '↓', disabled: i === cfg.folders.length - 1, onclick: () => { [cfg.folders[i + 1], cfg.folders[i]] = [cfg.folders[i], cfg.folders[i + 1]]; draw(); } }),
+        el('button', { class: 'r-icon-btn danger', title: t('delFolder'), text: '🗑', onclick: () => { cfg.folders.splice(i, 1); draw(); } }),
       ]),
-      el('div', { class: 'r-hint', text: 'Bu klasöre gelsin:' }),
+      el('div', { class: 'r-hint', text: t('ruleHint') }),
     ]);
     f.rules.forEach((rule, ri) => {
       const r = el('div', { class: 'r-rule' }, rule.conds.map((c, ci) => condRow(rule, c, ri, ci)));
-      r.append(el('button', { class: 'link sm', text: '+ ve koşulu', onclick: () => { rule.conds.push({ field: 'type', value: TYPE_NAMES[0] }); draw(); } }));
+      r.append(el('button', { class: 'link sm', text: t('addAnd'), onclick: () => { rule.conds.push({ field: 'type', value: typeNames()[0] }); draw(); } }));
       card.append(r);
     });
-    card.append(el('button', { class: 'link sm', text: f.rules.length ? '+ veya başka kural' : '+ Kural ekle',
+    card.append(el('button', { class: 'link sm', text: f.rules.length ? t('addOr') : t('addRule'),
       onclick: () => { f.rules.push({ conds: [{ field: 'start', value: '' }] }); draw(); } }));
     return card;
   }
@@ -682,13 +677,13 @@ async function openRules(prefill, focusId) {
     const auto = el('input', { type: 'checkbox', class: 'check', checked: !!cfg.autoApply, onchange: (e) => { cfg.autoApply = e.target.checked; } });
     box.append(
       el('label', { class: 'opt-row auto' }, [auto, el('span', {}, [
-        el('strong', { text: 'Kuralları otomatik uygula' }),
-        el('small', { text: 'Uygulama açılınca ve arka planda masaüstüne yeni dosya gelince, kurala uyan dosyalar sormadan taşınır. Kapalıysa sadece tikli gelir, sen onaylarsın. Her durumda Geçmiş\'ten geri alınabilir.' }),
+        el('strong', { text: t('autoTitle') }),
+        el('small', { text: t('autoDesc') }),
       ])]),
     );
-    if (!cfg.folders.length) box.append(el('p', { class: 'r-empty', text: 'Henüz kural yok. Bir grup kartındaki ⭐ ile ya da aşağıdan ekleyebilirsin.' }));
+    if (!cfg.folders.length) box.append(el('p', { class: 'r-empty', text: t('noRules') }));
     cfg.folders.forEach((f, i) => box.append(folderCard(f, i)));
-    box.append(el('button', { class: 'ghost r-add', text: '+ Yeni klasör için kural tanımla', onclick: () => {
+    box.append(el('button', { class: 'ghost r-add', text: t('newRuleFolder'), onclick: () => {
       const f = { id: newId(), target: '', enabled: true, rules: [{ conds: [{ field: 'start', value: '' }] }] };
       cfg.folders.push(f); focus = f.id; draw();
       const inputs = box.querySelectorAll('.r-target'); inputs[inputs.length - 1].focus();
@@ -698,7 +693,7 @@ async function openRules(prefill, focusId) {
   }
 
   draw();
-  const promise = confirmBox('Kurallar', box, 'Kaydet');
+  const promise = confirmBox(t('rules'), box, t('save'));
   $('#modal').classList.add('wide', 'xwide');
   const ok = await promise;
   $('#modal').classList.remove('wide', 'xwide');
@@ -715,25 +710,16 @@ async function openRules(prefill, focusId) {
 
   await window.api.saveRules(cfg);
   state.rules = cfg;
-  toast(`⚙ ${cfg.folders.length} klasör için kurallar kaydedildi`);
+  toast(t('rulesSaved', { n: cfg.folders.length }));
   await load(state.dir);
 }
 
 // ---------- İlk açılış rehberi ----------
-const TOUR = [
-  { icon: '👋', title: 'Hoş geldin!',
-    text: 'Masaüstü Düzenleyici, masaüstündeki dosyalara bakıp onları gruplar halinde önerir. Hangi grubun klasöre gideceğine sen karar verirsin, hiçbir şey sormadan taşınmaz.' },
-  { icon: '☑️', title: 'Tikle ve klasörle',
-    text: 'Kartın başlığındaki tik bütün grubu seçer, dosyaların yanındaki tiklerle tek tek çıkarabilirsin. Klasör adına tıklayıp değiştirebilir, dosyaları sürükleyip başka bir karta taşıyabilirsin. Hiçbir gruba girmeyenler en sondaki “Kalan dosyalar” kartında durur. Sonra sağ alttaki “Seçilenleri klasörle”ye bas.' },
-  { icon: '⭐', title: 'Kurallar ve öneriler',
-    text: 'Bir kartın köşesindeki ⭐ ile o grubu kalıcı kural yaparsın; bir dahaki sefere kendiliğinden tikli gelir. “Kopyalar” ve “Eski dosyalar” sekmeleri, aynı içerikteki dosyaları ve uzun süredir dokunulmamış dosyaları önerir.' },
-  { icon: '🔔', title: 'Arka planda da çalışır',
-    text: 'Pencereyi kapatınca uygulama saatin yanındaki simgede çalışmaya devam eder. Kurallarda “otomatik uygula” açıksa masaüstüne gelen yeni dosyaları kendisi yerine koyar ve haber verir. Ayarlar ⋯ menüsünde: tema, bildirimler, Windows ile başlatma.' },
-  { icon: '↶', title: 'Her şey geri alınabilir',
-    text: '“Geçmiş / Geri al” ile istediğin işlemi, hatta tek bir klasörü eski haline döndürebilirsin. Klasörledikten sonra “Masaüstünü sırala” simgeleri düzenli dizer.' },
-];
+const tour = () => [['👋', 1], ['☑️', 2], ['⭐', 3], ['🔔', 4], ['↶', 5]]
+  .map(([icon, n]) => ({ icon, title: t('t' + n), text: t('t' + n + 'd') }));
 
 function openTour() {
+  const TOUR = tour();
   let i = 0;
   const overlay = el('div', { class: 'tour' });
   const card = el('div', { class: 'tour-card' });
@@ -753,10 +739,10 @@ function openTour() {
       el('p', { text: s.text }),
       el('div', { class: 'tour-dots' }, TOUR.map((_, k) => el('span', { class: k === i ? 'on' : '', onclick: () => { i = k; draw(); } }))),
       el('div', { class: 'tour-actions' }, [
-        el('button', { class: 'link', text: 'Geç', onclick: close }),
+        el('button', { class: 'link', text: t('skip'), onclick: close }),
         el('div', { class: 'tour-nav' }, [
-          i > 0 ? el('button', { class: 'ghost', text: 'Geri', onclick: () => { i--; draw(); } }) : null,
-          el('button', { class: 'primary', text: i === TOUR.length - 1 ? 'Başlayalım' : 'İleri',
+          i > 0 ? el('button', { class: 'ghost', text: t('back'), onclick: () => { i--; draw(); } }) : null,
+          el('button', { class: 'primary', text: i === TOUR.length - 1 ? t('start') : t('next'),
             onclick: () => { if (i === TOUR.length - 1) close(); else { i++; draw(); } } }),
         ]),
       ]),
@@ -776,47 +762,53 @@ async function openSettings() {
       onchange: async (e) => { st = await window.api.setSettings({ [key]: e.target.checked }); } });
     return el('label', { class: 'opt-row' + (disabled ? ' disabled' : '') }, [cb, el('span', {}, [el('strong', { text: title }), el('small', { text: desc })])]);
   };
-  const themeBtns = [['system', '🖥 Sistem'], ['light', '☀ Açık'], ['dark', '🌙 Koyu']].map(([id, label]) =>
+  const langBtns = [['system', t('langSystem')], ['tr', 'Türkçe'], ['en', 'English']].map(([id, label]) =>
+    el('button', { class: 'seg' + ((st.lang || 'system') === id ? ' on' : ''), text: label, onclick: async () => {
+      if ((st.lang || 'system') === id) return;
+      st = await window.api.setSettings({ lang: id }); // pencere yeni dille yeniden yüklenir
+    } }));
+  const themeBtns = [['system', t('themeSystem')], ['light', t('themeLight')], ['dark', t('themeDark')]].map(([id, label]) =>
     el('button', { class: 'seg' + ((st.theme || 'system') === id ? ' on' : ''), text: label, onclick: async (e) => {
       st = await window.api.setSettings({ theme: id });
       e.target.parentNode.querySelectorAll('.seg').forEach(b => b.classList.toggle('on', b === e.target));
     } }));
   const body = el('div', { class: 'settings' }, [
-    el('h3', { text: 'Görünüm' }),
+    el('h3', { text: t('appearance') }),
     el('div', { class: 'segmented' }, themeBtns),
-    el('p', { class: 'muted small', text: 'Sistem seçiliyse Windows açık/karanlık moduna göre otomatik değişir.' }),
-    el('h3', { text: 'Arka plan' }),
-    row('background', 'Arka planda çalış', 'Pencereyi kapatınca uygulama saatin yanındaki simgede çalışmaya devam eder ve masaüstünü izler.'),
-    row('notifyNew', 'Her yeni dosya için bildirim', 'Kapalıyken sadece kurallara göre otomatik taşıma olunca bildirim gelir. Açarsan masaüstüne gelen her yeni dosya için de haber verir.'),
-    row('startWithWindows', 'Windows açılınca başlat', st.canAutostart === false
-      ? 'Sadece kurulu uygulamada çalışır (npm start ile açıldığında kullanılamaz).'
-      : 'Bilgisayar açılınca pencere açmadan arka planda başlar.', st.canAutostart === false),
-    el('h3', { text: 'Yardım' }),
-    el('button', { class: 'ghost', text: '▶ Tanıtımı tekrar göster', onclick: () => { $('#modalCancel').click(); openTour(); } }),
-    el('p', { class: 'muted small', text: `Masaüstü Düzenleyici${st.version ? ' ' + st.version : ''} · Yeni sürümler otomatik yüklenir · github.com/metehandghn/masaustu-duzenleyici` }),
+    el('p', { class: 'muted small', text: t('themeHint') }),
+    el('h3', { text: t('language') }),
+    el('div', { class: 'segmented' }, langBtns),
+    el('p', { class: 'muted small', text: t('langHint') }),
+    el('h3', { text: t('background') }),
+    row('background', t('bgRun'), t('bgRunD')),
+    row('notifyNew', t('notifyNew'), t('notifyNewD')),
+    row('startWithWindows', t('startWin'), st.canAutostart === false ? t('startWinNo') : t('startWinD'), st.canAutostart === false),
+    el('h3', { text: t('help') }),
+    el('button', { class: 'ghost', text: t('replayTour'), onclick: () => { $('#modalCancel').click(); openTour(); } }),
+    el('p', { class: 'muted small', text: t('about', { v: st.version ? ' ' + st.version : '' }) }),
   ]);
-  await confirmBox('Ayarlar', body, 'Tamam');
+  await confirmBox(t('settings'), body, t('ok'));
 }
 
 // ---------- Masaüstünü sırala ----------
 async function runArrange(mode, auto, quiet) {
-  const label = (SORT_MODES.find(m => m[0] === mode) || SORT_MODES[0])[1].toLowerCase();
-  if (!quiet) toast('Masaüstü sıralanıyor…');
+  const label = (sortModes().find(m => m[0] === mode) || sortModes()[0])[1].toLocaleLowerCase(I18N.locale());
+  if (!quiet) toast(t('arranging'));
   const btn = $('#btnArrange');
   btn.disabled = true;
   const res = await window.api.arrangeDesktop(mode, auto);
   btn.disabled = false;
-  if (res.ok) toast(`▦ Masaüstü ${label} sıralandı`);
-  else confirmBox('Masaüstü sıralanamadı', el('div', {}, [
-    el('p', { text: 'Windows masaüstü simgelerine ulaşılamadı. Masaüstünde sağ tık → Sıralama ölçütü ile elle de sıralayabilirsin.' }),
+  if (res.ok) toast(t('arranged', { m: label }));
+  else confirmBox(t('arrangeFail'), el('div', {}, [
+    el('p', { text: t('arrangeFailD') }),
     el('p', { class: 'err', text: res.error || '' }),
-  ]), 'Tamam');
+  ]), t('ok'));
   return res.ok;
 }
 
 async function openArrange() {
   const current = prefs.get('sortMode', 'type');
-  const radios = SORT_MODES.map(([id, title, desc]) => {
+  const radios = sortModes().map(([id, title, desc]) => {
     const r = el('input', { type: 'radio', name: 'sortMode', value: id, checked: id === current });
     return { id, r, row: el('label', { class: 'opt-row radio' }, [r, el('span', {}, [el('strong', { text: title }), el('small', { text: desc })])]) };
   });
@@ -829,14 +821,14 @@ async function openArrange() {
   try { st = await window.api.getSettings(); } catch { /* tarayıcı önizlemesi */ }
   const keep = el('input', { type: 'checkbox', class: 'check', checked: st.sortMode ? !!st.keepSorted : true }); // ilk seferde açık gelsin
   const body = el('div', { class: 'arrange' }, [
-    el('p', { text: 'Masaüstündeki simgeler, Windows\'un “Sıralama ölçütü” özelliğiyle düzenli dizilir. Dosyalara dokunulmaz, sadece yerleri değişir.' }),
+    el('p', { text: t('arrangeIntro') }),
     ...radios.map(x => x.row),
-    el('label', { class: 'opt-row' }, [auto, el('span', {}, [el('strong', { text: 'Otomatik düzenle' }),
-      el('small', { text: 'Windows\'un “Simgeleri otomatik düzenle” ayarı. Açıkken simgeler hep sıralı kalır ve yeni dosyalar her zaman görünür yerde çıkar; elle sürüklenemez.' })])]),
-    el('label', { class: 'opt-row' }, [keep, el('span', {}, [el('strong', { text: 'Yeni dosya gelince yeniden sırala' }),
-      el('small', { text: 'Windows yeni gelen dosyayı sona ekler. Bu açıkken uygulama (arka planda da) aynı sıralamayı tekrarlar; örneğin “Eklenme tarihine göre”de yeni dosya hep sol üstte çıkar.' })])]),
+    el('label', { class: 'opt-row' }, [auto, el('span', {}, [el('strong', { text: t('autoArrange') }),
+      el('small', { text: t('autoArrangeD') })])]),
+    el('label', { class: 'opt-row' }, [keep, el('span', {}, [el('strong', { text: t('keepSorted') }),
+      el('small', { text: t('keepSortedD') })])]),
   ]);
-  if (!(await confirmBox('Masaüstünü sırala', body, 'Sırala'))) return;
+  if (!(await confirmBox(t('arrangeTitle'), body, t('arrangeOk')))) return;
   const mode = (radios.find(x => x.r.checked) || radios[0]).id;
   const autoVal = touched ? (auto.checked ? 1 : 0) : -1; // dokunulmadıysa ayarı değiştirme
   prefs.set('sortMode', mode);
@@ -847,7 +839,7 @@ async function openArrange() {
 function showErrors(title, errors) {
   const ul = el('ul');
   errors.slice(0, 30).forEach(e => ul.append(el('li', {}, [el('strong', { text: e.file }), el('span', { class: 'err', text: e.message })])));
-  confirmBox(title, el('div', {}, [el('p', { text: 'Açık olan veya erişim izni olmayan dosyalar taşınamamış olabilir.' }), ul]), 'Tamam');
+  confirmBox(title, el('div', {}, [el('p', { text: t('errorsHint') }), ul]), t('ok'));
 }
 
 // ---------- Olaylar ----------
@@ -879,11 +871,22 @@ if (window.api.onRescan) window.api.onRescan(() => state.dir && load(state.dir, 
 if (window.api.onDesktopChanged) window.api.onDesktopChanged((n) => {
   if (!isDesktop()) return;
   if (!state.enabled.size || [...state.enabled].every(id => id.startsWith('r'))) load(state.dir, { quiet: true });
-  else toast(`Masaüstüne ${n} yeni dosya geldi. Listeye eklemek için “Yeniden tara”ya bas.`);
+  else toast(t('newOnDesktop', { n }));
 });
 
-window.api.getDesktop().then(async d => {
+// Statik metinleri seçili dile çevir (index.html'deki data-i18n işaretleri)
+function applyStaticTexts() {
+  document.documentElement.lang = I18N.lang;
+  document.title = t('appName');
+  document.querySelectorAll('[data-i18n]').forEach(n => { n.textContent = t(n.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach(n => { n.title = t(n.dataset.i18nTitle); });
+}
+
+(async () => {
+  try { I18N.setLang((await window.api.getSettings()).uiLang); } catch { /* tarayıcı önizlemesi: Türkçe */ }
+  applyStaticTexts();
+  const d = await window.api.getDesktop();
   state.desktop = d;
   await load(d);
   if (!prefs.get('tourDone', false)) openTour();
-});
+})();
